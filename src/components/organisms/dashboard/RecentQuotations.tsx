@@ -12,7 +12,7 @@ export function RecentQuotations() {
     .slice(0, 5);
 
   return (
-    <div className="border-2 border-border bg-card rounded-lg">
+    <div className="border-2 border-border bg-card rounded-lg overflow-hidden">
       <div className="flex items-center justify-between border-b-2 border-border p-4">
         <h2 className="text-lg font-bold">Cotizaciones Recientes</h2>
         <Link
@@ -33,7 +33,7 @@ export function RecentQuotations() {
             <Link
               key={quotation.ID}
               to={`/quotations/${quotation.ID}`}
-              className="flex items-center justify-between p-4 transition-colors hover:bg-accent"
+              className="flex items-center justify-between p-4 transition-colors hover:bg-secondary/40"
             >
               <div>
                 <p className="font-bold">{quotation.Number}</p>

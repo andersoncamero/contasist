@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { InventoryMovement, MovementType } from "@/entities/InventoryMovement";
+import { MovementType } from "@/entities/InventoryMovement";
 import { Product } from "@/entities/Product";
 import { useInventory } from "./useInventory";
 
@@ -27,12 +27,12 @@ export const useKardex = (product: Product | null) => {
     const kardex = useMemo(() => {
         if (!product) return [];
 
-        const movements = getMovementsByProduct(product.id);
+        const movements = getMovementsByProduct(product.ID);
         const lines: KardexLine[] = [];
 
         // Saldo Inicial
-        let currentQty = product.initialStock || 0;
-        let currentTotal = (product.initialStock || 0) * (product.price * 0.6); // Asumimos un costo base del 60% del precio si no hay historial
+        let currentQty = product.InitialStock || 0;
+        let currentTotal = (product.InitialStock || 0) * (product.Price * 0.6); // Asumimos un costo base del 60% del precio si no hay historial
         let currentCost = currentQty > 0 ? currentTotal / currentQty : 0;
 
         lines.push({
@@ -51,7 +51,7 @@ export const useKardex = (product: Product | null) => {
             if (m.type === MovementType.ENTRADA) {
                 currentQty += m.quantity;
                 currentTotal += m.totalPrice;
-                currentCost = currentTotal / currentQty;
+                currentCost = currentQty > 0 ? currentTotal / currentQty : 0;
 
                 lines.push({
                     date: m.date,

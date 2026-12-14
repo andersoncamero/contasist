@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExpenseCategory } from "@/entities/ExpenseCategory";
-import { API_BASE_URL, getAuthHeader } from "@/services/apiConfig";
+import { apiFetch, formatApiErrorMessage } from "@/services/apiConfig";
+import { useCompany } from "@/useCases/useCompany";
 
 // Tipos de API
 interface ApiCategoryResponse {
@@ -22,58 +23,55 @@ const mapApiCategory = (apiCategory: ApiCategoryResponse): ExpenseCategory => ({
 
 // Funciones API
 const fetchCategoriesApi = async (): Promise<ExpenseCategory[]> => {
-  const response = await fetch(`${API_BASE_URL}/expense-categories`, {
-    headers: getAuthHeader(),
-  });
+  const response = await apiFetch("/expense-categories");
   if (!response.ok) throw new Error("Error al obtener categorías de gastos");
   const data: ApiCategoryResponse[] = await response.json();
   return data.map(mapApiCategory);
 };
 
 const addCategoryApi = async (category: Omit<ExpenseCategory, "ID" | "CreatedAt">) => {
-  const response = await fetch(`${API_BASE_URL}/expense-categories`, {
+  const response = await apiFetch("/expense-categories", {
     method: "POST",
-    headers: getAuthHeader(),
     body: JSON.stringify(category),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al crear categoría de gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al crear categoría de gasto"));
   }
   return response.json();
 };
 
 const updateCategoryApi = async ({ id, data }: { id: string; data: Partial<ExpenseCategory> }) => {
-  const response = await fetch(`${API_BASE_URL}/expense-categories/${id}`, {
+  const response = await apiFetch(`/expense-categories/${id}`, {
     method: "PUT",
-    headers: getAuthHeader(),
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al actualizar categoría de gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al actualizar categoría de gasto"));
   }
   return response.json();
 };
 
 const deleteCategoryApi = async (id: string) => {
-  const response = await fetch(`${API_BASE_URL}/expense-categories/${id}`, {
+  const response = await apiFetch(`/expense-categories/${id}`, {
     method: "DELETE",
-    headers: getAuthHeader(),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al eliminar categoría de gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al eliminar categoría de gasto"));
   }
   return response.json();
 };
 
 export const useExpenseCategory = () => {
   const queryClient = useQueryClient();
+  const activeCompanyId = useCompany((state) => state.activeCompanyId);
 
   const query = useQuery({
-    queryKey: ["expense-categories"],
+    queryKey: ["expense-categories", activeCompanyId],
     queryFn: fetchCategoriesApi,
+    enabled: Boolean(activeCompanyId),
   });
 
   const addMutation = useMutation({

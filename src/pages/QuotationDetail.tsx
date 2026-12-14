@@ -2,21 +2,20 @@ import { MainLayout } from "@/templates/MainLayout";
 import { Button } from "@/components/atoms/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/molecules/Select";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
+import { QuotationDocumentPreview } from "@/components/organisms/quotations/QuotationDocumentPreview";
 import { generatePDF } from "@/lib/PDF";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
 import { useBusiness } from "@/useCases/useBusiness";
 import { useClient } from "@/useCases/useClient";
 import { useQuotation, useQuotationById } from "@/useCases/useQuotation";
 
 import { ArrowLeft, Check, Download, Send, X } from "lucide-react";
-import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 export const QuotationDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { clients } = useClient();
   const { updateQuotationStatus, isLoading: isUpdating } = useQuotation();
   const { data: quotation, isLoading: isQuotationLoading } = useQuotationById(id);
@@ -57,8 +56,8 @@ export const QuotationDetail = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    generatePDF(quotation, client, businessInfo);
+  const handleDownloadPDF = async () => {
+    await generatePDF(quotation, client, businessInfo);
     toast.success("PDF descargado");
   };
 
@@ -127,179 +126,32 @@ export const QuotationDetail = () => {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
-          {/* Client Info */}
-          <div className="border-2 border-border bg-card p-6 rounded-lg">
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Cliente
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-lg font-bold">
-                  {client?.Name || quotation.ClientName}
-                </p>
-                {client?.Company && (
-                  <p className="text-muted-foreground">{client.Company}</p>
-                )}
-              </div>
-              <div className="text-sm">
-                {client?.Email && <p>{client.Email}</p>}
-                {client?.Phone && <p>{client.Phone}</p>}
-                {client?.Address && (
-                  <p className="text-muted-foreground">{client.Address}</p>
-                )}
-              </div>
-            </div>
+      <div className="space-y-6">
+        {quotation.Status === "sent" ? (
+          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-end gap-3">
+            <Button
+              variant="outline"
+              onClick={() => handleStatusChange("rejected")}
+              disabled={isUpdating}
+            >
+              <X className="mr-2 h-4 w-4" />
+              Rechazada
+            </Button>
+            <Button
+              onClick={() => handleStatusChange("approved")}
+              disabled={isUpdating}
+            >
+              <Check className="mr-2 h-4 w-4" />
+              Aprobada
+            </Button>
           </div>
+        ) : null}
 
-          {/* Items */}
-          <div className="border-2 border-border bg-card rounded-lg overflow-hidden">
-            <div className="border-b-2 border-border p-4 bg-muted/20">
-              <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                Detalle
-              </h2>
-            </div>
-
-            {/* Header Desktop */}
-            <div className="table-header hidden md:flex gap-4 border-b-2 border-border bg-muted/30">
-              <div className="flex-[2] text-left">Concepto</div>
-              <div className="flex-1 text-center">Cant.</div>
-              <div className="flex-1 text-right">Precio</div>
-              <div className="flex-1 text-right">Desc.</div>
-              <div className="flex-1 text-right">Subtotal</div>
-            </div>
-
-            <div className="divide-y-2 divide-border">
-              {quotation.Items.map((item) => (
-                <div key={item.ProductID} className="p-4 transition-colors hover:bg-accent/50">
-                  {/* Layout Desktop */}
-                  <div className="hidden md:flex gap-4 items-center">
-                    <div className="flex-[2] text-left min-w-0">
-                      <p className="font-bold truncate">{item.ProductName}</p>
-                      <p className="text-sm text-muted-foreground line-clamp-1">
-                        {item.Description}
-                      </p>
-                    </div>
-                    <div className="flex-1 text-center">{item.Quantity}</div>
-                    <div className="flex-1 text-right">{formatCurrency(item.UnitPrice)}</div>
-                    <div className="flex-1 text-right">
-                      {item.Discount > 0 ? `${item.Discount}%` : "—"}
-                    </div>
-                    <div className="flex-1 text-right font-bold">
-                      {formatCurrency(item.Subtotal)}
-                    </div>
-                  </div>
-
-                  {/* Layout Móvil */}
-                  <div className="md:hidden space-y-2">
-                    <div className="flex justify-between items-start gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold">{item.ProductName}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
-                          {item.Description}
-                        </p>
-                      </div>
-                      <p className="font-bold whitespace-nowrap">
-                        {formatCurrency(item.Subtotal)}
-                      </p>
-                    </div>
-                    <div className="flex justify-between text-xs text-muted-foreground pt-1 border-t border-border/50">
-                      <span>
-                        {item.Quantity} x {formatCurrency(item.UnitPrice)}
-                      </span>
-                      {item.Discount > 0 && (
-                        <span className="text-destructive">
-                          Desc: {item.Discount}%
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Note */}
-          {quotation.Note && (
-            <div className="border-2 border-border bg-card p-6 rounded-lg">
-              <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                Notas
-              </h2>
-              <p className="whitespace-pre-wrap">{quotation.Note}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Summary side */}
-        <div className="space-y-6">
-          <div className="border-2 border-border bg-card p-6 rounded-lg">
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Totales
-            </h2>
-
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>{formatCurrency(quotation.Subtotal)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  IVA ({quotation.TaxRate}%)
-                </span>
-                <span>{formatCurrency(quotation.TaxAmount)}</span>
-              </div>
-              <div className="border-t-2 border-border pt-3">
-                <div className="flex justify-between">
-                  <span className="text-xl font-bold">Total</span>
-                  <span className="text-xl font-bold">
-                    {formatCurrency(quotation.Total)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-2 border-border bg-card p-6 rounded-lg">
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Información
-            </h2>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Válida hasta</span>
-                <span>{formatDate(quotation.ValidUntil)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  Última actualización
-                </span>
-                <span>{formatDate(quotation.UpdatedAt)}</span>
-              </div>
-            </div>
-          </div>
-
-          {quotation.Status === "sent" && (
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => handleStatusChange("rejected")}
-                disabled={isUpdating}
-              >
-                <X className="mr-2 h-4 w-4" />
-                Rechazada
-              </Button>
-              <Button
-                className="flex-1"
-                onClick={() => handleStatusChange("approved")}
-                disabled={isUpdating}
-              >
-                <Check className="mr-2 h-4 w-4" />
-                Aprobada
-              </Button>
-            </div>
-          )}
-        </div>
+        <QuotationDocumentPreview
+          quotation={quotation}
+          client={client}
+          businessInfo={businessInfo}
+        />
       </div>
     </MainLayout>
   );

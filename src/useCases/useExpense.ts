@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Expense } from "@/entities/Expense";
-import { API_BASE_URL, getAuthHeader } from "@/services/apiConfig";
+import { apiFetch, formatApiErrorMessage } from "@/services/apiConfig";
+import { useCompany } from "@/useCases/useCompany";
 
 // Tipos de API
 interface ApiExpenseResponse {
@@ -40,58 +41,55 @@ const mapApiExpense = (apiExpense: ApiExpenseResponse): Expense => ({
 
 // Funciones API
 const fetchExpensesApi = async (): Promise<Expense[]> => {
-  const response = await fetch(`${API_BASE_URL}/expenses`, {
-    headers: getAuthHeader(),
-  });
+  const response = await apiFetch("/expenses");
   if (!response.ok) throw new Error("Error al obtener los gastos");
   const data: ApiExpenseResponse[] = await response.json();
   return data.map(mapApiExpense);
 };
 
 const addExpenseApi = async (expense: Omit<Expense, "ID" | "CreatedAt" | "SupplierName" | "CategoryName">) => {
-  const response = await fetch(`${API_BASE_URL}/expenses`, {
+  const response = await apiFetch("/expenses", {
     method: "POST",
-    headers: getAuthHeader(),
     body: JSON.stringify(expense),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al registrar el gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al registrar el gasto"));
   }
   return response.json();
 };
 
 const updateExpenseApi = async ({ id, data }: { id: string; data: Partial<Expense> }) => {
-  const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
+  const response = await apiFetch(`/expenses/${id}`, {
     method: "PUT",
-    headers: getAuthHeader(),
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al actualizar el gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al actualizar el gasto"));
   }
   return response.json();
 };
 
 const deleteExpenseApi = async (id: string) => {
-  const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
+  const response = await apiFetch(`/expenses/${id}`, {
     method: "DELETE",
-    headers: getAuthHeader(),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al eliminar el gasto");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al eliminar el gasto"));
   }
   return response.json();
 };
 
 export const useExpense = () => {
   const queryClient = useQueryClient();
+  const activeCompanyId = useCompany((state) => state.activeCompanyId);
 
   const query = useQuery({
-    queryKey: ["expenses"],
+    queryKey: ["expenses", activeCompanyId],
     queryFn: fetchExpensesApi,
+    enabled: Boolean(activeCompanyId),
   });
 
   const addMutation = useMutation({

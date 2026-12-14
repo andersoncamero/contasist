@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Search, Pencil, Trash2, Building2 } from "lucide-react";
 import { MainLayout } from "@/templates/MainLayout";
+import { Badge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/Input";
 import { ClientDialog } from "@/components/organisms/clients/ClientDialog";
-import { formatShortDate, generateId } from "@/lib/utils";
+import { formatShortDate } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,12 +35,22 @@ export default function Clients() {
 
 
 
-  const filteredClients = clients.filter(
-    (client) =>
-      client.Name?.toLowerCase().includes(search.toLowerCase()) ||
-      client.Email?.toLowerCase().includes(search.toLowerCase()) ||
-      client.Company?.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredClients = clients.filter((client) => {
+    const query = search.toLowerCase();
+
+    return (
+      client.Name?.toLowerCase().includes(query) ||
+      client.Email?.toLowerCase().includes(query) ||
+      client.Company?.toLowerCase().includes(query) ||
+      client.TaxID?.toLowerCase().includes(query) ||
+      client.Contacts?.some(
+        (contact) =>
+          contact.name.toLowerCase().includes(query) ||
+          contact.email.toLowerCase().includes(query) ||
+          contact.role?.toLowerCase().includes(query),
+      )
+    );
+  });
 
   const handleSave = async (data: Omit<Client, "ID" | "CreatedAt">) => {
     if (editingClient) {
@@ -103,9 +114,9 @@ export default function Clients() {
 
       <div className="border-2 border-border bg-card rounded-lg overflow-hidden">
         <div className="table-header rounded-t-lg hidden md:flex gap-4">
-          <div className="flex-1 flex items-center justify-start text-left">Cliente</div>
-          <div className="flex-1 flex items-center justify-start text-left">Contacto</div>
           <div className="flex-1 flex items-center justify-start text-left">Empresa</div>
+          <div className="flex-1 flex items-center justify-start text-left">Contacto</div>
+          <div className="flex-1 flex items-center justify-start text-left">Correo / Teléfono</div>
           <div className="flex-1 flex items-center justify-start text-left">Tipo</div>
           <div className="w-[100px] flex items-center justify-end text-right">Acciones</div>
         </div>
@@ -126,9 +137,10 @@ export default function Clients() {
                 <div className="md:hidden p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold truncate">{client.Name}</p>
+                      <p className="font-bold truncate">{client.Company || client.Name}</p>
                       <p className="text-sm text-muted-foreground">
                         Desde {formatShortDate(client.CreatedAt)}
+                        {client.TaxID ? ` · NIT ${client.TaxID}` : ""}
                       </p>
                     </div>
                     <div className="flex gap-2 ml-2">
@@ -151,32 +163,47 @@ export default function Clients() {
                     </div>
                   </div>
                   <div className="text-sm space-y-1 mt-2">
+                    {client.Company && client.Name && client.Company !== client.Name ? (
+                      <p className="font-medium">Contacto: {client.Name}</p>
+                    ) : null}
                     <p>{client.Email}</p>
                     <p className="text-muted-foreground">{client.Phone}</p>
-                    <div className="flex justify-between items-center text-xs mt-2">
+                    <div className="flex flex-wrap gap-2 justify-between items-center text-xs mt-2">
                       <span className="bg-muted px-2 py-1 rounded text-muted-foreground capitalize">
-                        Persona {client.PersonType || 'Jurídica'}
+                        Persona {client.PersonType || "Jurídica"}
                       </span>
-                      {client.Company && <span>{client.Company}</span>}
+                      {(client.Contacts?.length ?? 0) > 1 ? (
+                        <Badge variant="secondary">
+                          +{client.Contacts!.length - 1} contacto(s)
+                        </Badge>
+                      ) : null}
                     </div>
                   </div>
                 </div>
 
-                <div className="hidden md:flex gap-4 p-4 transition-colors hover:bg-accent">
+                <div className="hidden md:flex gap-4 p-4 transition-colors hover:bg-secondary/40">
                   <div className="flex-1 flex flex-col justify-center items-start text-left">
-                    <p className="font-bold">{client.Name}</p>
+                    <p className="font-bold">{client.Company || client.Name}</p>
                     <p className="text-sm text-muted-foreground">
                       Desde {formatShortDate(client.CreatedAt)}
+                      {client.TaxID ? ` · NIT ${client.TaxID}` : ""}
                     </p>
+                  </div>
+
+                  <div className="flex-1 flex flex-col justify-center items-start text-left">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-medium">{client.Name || "—"}</p>
+                      {(client.Contacts?.length ?? 0) > 1 ? (
+                        <Badge variant="secondary">
+                          +{client.Contacts!.length - 1} contacto(s)
+                        </Badge>
+                      ) : null}
+                    </div>
                   </div>
 
                   <div className="flex-1 flex flex-col justify-center items-start text-left">
                     <p className="text-sm">{client.Email}</p>
                     <p className="text-sm text-muted-foreground">{client.Phone}</p>
-                  </div>
-
-                  <div className="flex-1 flex flex-col justify-center items-start text-left">
-                    <p className="text-sm font-medium">{client.Company || '-'}</p>
                   </div>
 
                   <div className="flex-1 flex flex-col justify-center items-start text-left">

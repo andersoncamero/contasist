@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { MainLayout } from "@/templates/MainLayout";
 import {
-    Box,
     Package,
     AlertTriangle,
     ArrowUpDown,
@@ -28,7 +27,7 @@ import { useNavigate } from "react-router-dom";
 
 export const InventoryDashboard = () => {
     const { products, isLoading } = useProduct();
-    const { getProductStock } = useInventory();
+    const { getProductStock, isLoading: isInventoryLoading } = useInventory();
     const [searchTerm, setSearchTerm] = useState("");
     const navigate = useNavigate();
 
@@ -38,6 +37,10 @@ export const InventoryDashboard = () => {
     ));
 
     const lowStockCount = filteredProducts.filter(p => getProductStock(p) <= p.MinStock).length;
+    const estimatedTotalValue = filteredProducts.reduce(
+        (sum, product) => sum + Math.max(0, getProductStock(product)) * product.Price,
+        0,
+    );
 
     return (
         <MainLayout>
@@ -88,8 +91,10 @@ export const InventoryDashboard = () => {
                             <TrendingUp className="h-4 w-4 text-emerald-500" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-emerald-600">Calculando...</div>
-                            <p className="text-xs text-muted-foreground">Valor total del inventario (Costo)</p>
+                            <div className="text-2xl font-bold text-emerald-600">
+                                {isLoading || isInventoryLoading ? "Calculando..." : formatCurrency(estimatedTotalValue)}
+                            </div>
+                            <p className="text-xs text-muted-foreground">Valor total del inventario (Precio lista)</p>
                         </CardContent>
                     </Card>
                 </div>
@@ -116,7 +121,7 @@ export const InventoryDashboard = () => {
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
                             {/* Header Desktop */}
-                            <div className="table-header rounded-t-lg hidden md:grid grid-cols-[100px_1fr_80px_100px_100px_120px_100px] gap-4 bg-muted/40 p-4 text-xs font-semibold uppercase italic text-muted-foreground border-b italic">
+                            <div className="table-header rounded-t-lg hidden md:grid grid-cols-[100px_1fr_80px_100px_100px_120px_100px] gap-4 bg-muted/40 p-4 text-xs font-semibold uppercase italic text-muted-foreground border-b">
                                 <div>Código</div>
                                 <div>Producto</div>
                                 <div className="text-center">Und.</div>
@@ -137,7 +142,7 @@ export const InventoryDashboard = () => {
                                             <div className="hidden md:grid grid-cols-[100px_1fr_80px_100px_100px_120px_100px] gap-4 p-4 items-center text-sm">
                                                 <div className="font-medium text-primary font-mono">{product.Code}</div>
                                                 <div className="truncate font-medium">{product.Name}</div>
-                                                <div className="text-center text-muted-foreground">{product.Unit}</div>
+                                                <div className="text-center text-muted-foreground">{product.PackageUnit || "UND"}</div>
                                                 <div className="text-right font-bold text-lg">{stock}</div>
                                                 <div className="text-right text-muted-foreground">{product.MinStock}</div>
                                                 <div className="flex justify-center">
@@ -160,7 +165,7 @@ export const InventoryDashboard = () => {
                                                         size="sm"
                                                         className="h-8 w-8 p-0"
                                                         title="Movimientos"
-                                                        onClick={() => navigate("/inventory/movements/new")}
+                                                        onClick={() => navigate(`/inventory/movements/new?productId=${product.ID}`)}
                                                     >
                                                         <ArrowUpDown className="h-4 w-4" />
                                                     </Button>
@@ -182,7 +187,7 @@ export const InventoryDashboard = () => {
                                                     <div className="grid grid-cols-2 gap-4 text-xs">
                                                         <div>
                                                             <p className="text-muted-foreground uppercase">Stock</p>
-                                                            <p className="text-lg font-bold">{stock} {product.Unit}</p>
+                                                            <p className="text-lg font-bold">{stock} {product.PackageUnit || "UND"}</p>
                                                         </div>
                                                         <div>
                                                             <p className="text-muted-foreground uppercase">Mínimo</p>
@@ -201,7 +206,7 @@ export const InventoryDashboard = () => {
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            onClick={() => navigate("/inventory/movements/new")}
+                                                            onClick={() => navigate(`/inventory/movements/new?productId=${product.ID}`)}
                                                         >
                                                             <ArrowUpDown className="h-4 w-4" />
                                                         </Button>

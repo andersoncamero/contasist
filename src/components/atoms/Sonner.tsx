@@ -1,22 +1,24 @@
-import { useTheme } from "next-themes";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="light"
       className="toaster group"
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "group toast !rounded-xl !border !bg-card !text-foreground !border-border !shadow-md",
+          success:
+            "!bg-secondary !text-secondary-foreground !border-primary/30",
+          info: "!bg-card !text-foreground !border-primary/40 [&_[data-icon]]:!text-primary",
+          warning: "!bg-amber-50 !text-amber-900 !border-amber-300",
+          error: "!bg-red-50 !text-destructive !border-destructive/30",
+          description: "!text-current !opacity-80",
+          actionButton: "!bg-primary !text-primary-foreground",
+          cancelButton: "!bg-muted !text-muted-foreground",
         },
       }}
       {...props}

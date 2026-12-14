@@ -39,7 +39,7 @@ export const Quotations = () => {
 
   const getClientName = (clientId: number) => {
     const client = clients.find((c) => c.ID === clientId);
-    return client ? client.Name : "Cliente Desconocido";
+    return client ? client.Company || client.Name : "Cliente Desconocido";
   };
 
   const filteredQuotations = quotations.map(q => ({
@@ -134,7 +134,7 @@ export const Quotations = () => {
             {sortedQuotations.map((quotation) => (
               <div
                 key={quotation.ID}
-                className="p-4 transition-colors hover:bg-accent"
+                className="p-4 transition-colors hover:bg-secondary/40"
               >
                 {/* Layout móvil */}
                 <div className="md:hidden space-y-3">

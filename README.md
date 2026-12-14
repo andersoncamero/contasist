@@ -53,6 +53,10 @@ src/
 # Instalar dependencias
 pnpm install
 
+# Configurar variables de entorno (.env a partir de .env.example)
+# VITE_API_URL=http://localhost:8082/api/v1
+cp .env.example .env
+
 # Ejecutar en desarrollo
 pnpm dev
 
@@ -84,7 +88,9 @@ El sistema incluye rutas protegidas que requieren autenticación previa. Los usu
 - **Inventario (Avanzado)**: Control de stock físico (Entradas/Salidas) y valorización mediante Kardex (Promedio Ponderado).
 - **Contabilidad**: Libro Diario con partida doble, Libro Mayor y Balances (PUC Colombia).
 - **Cotizaciones**: Creación, seguimiento y exportación de presupuestos.
-- **Configuración**: Ajustes de usuario, perfil empresarial y personalización.
+- **Configuración**: Ajustes de empresa activa, módulos habilitados (`inventory`, `quotations`, `accounting`) y personalización de PDFs.
+- **Multi-Empresa y Consulta NIT**: Selector de empresa activa (`X-Company-ID`) y creación de empresas con autocompletado por NIT vía Datos Abiertos (`datos.gov.co` / RUES).
+- **Perfil de Usuario (`/profile`)**: Edición de datos personales, foto de perfil, preferencias regionales (idioma y moneda) y cambio de contraseña.
 
 ## 🏗️ Principios de Desarrollo
 

@@ -1,87 +1,157 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Client } from "@/entities/Client";
-import { API_BASE_URL, getAuthHeader } from "@/services/apiConfig";
+import { Client, ClientContact } from "@/entities/Client";
+import { apiFetch, formatApiErrorMessage } from "@/services/apiConfig";
+import { useCompany } from "@/useCases/useCompany";
 
-// Tipos de API
+interface ApiClientContact {
+  id?: number;
+  ID?: number;
+  name?: string;
+  Name?: string;
+  role?: string;
+  Role?: string;
+  email?: string;
+  Email?: string;
+  phone?: string;
+  Phone?: string;
+  isPrimary?: boolean;
+  IsPrimary?: boolean;
+}
+
 interface ApiClientResponse {
-  ID: number;
-  Name: string;
-  Email: string;
-  Phone: string;
-  PersonType?: 'natural' | 'juridica';
+  id?: number;
+  ID?: number;
+  name?: string;
+  Name?: string;
+  email?: string;
+  Email?: string;
+  phone?: string;
+  Phone?: string;
+  personType?: "natural" | "juridica";
+  PersonType?: "natural" | "juridica";
+  company?: string;
   Company?: string;
+  address?: string;
   Address?: string;
+  taxId?: string;
   TaxID?: string;
+  contacts?: ApiClientContact[];
+  Contacts?: ApiClientContact[];
+  createdAt?: string;
   created_at?: string;
 }
 
-// Mappers
-const mapApiClient = (apiClient: ApiClientResponse): Client => ({
-  ID: apiClient.ID,
-  Name: apiClient.Name,
-  Email: apiClient.Email,
-  Phone: apiClient.Phone,
-  PersonType: apiClient.PersonType,
-  Company: apiClient.Company,
-  Address: apiClient.Address,
-  TaxID: apiClient.TaxID,
-  CreatedAt: new Date(apiClient.created_at || Date.now()),
-});
+function mapApiContact(api: ApiClientContact): ClientContact {
+  return {
+    id: api.id ?? api.ID,
+    name: api.name ?? api.Name ?? "",
+    role: api.role ?? api.Role ?? "",
+    email: api.email ?? api.Email ?? "",
+    phone: api.phone ?? api.Phone ?? "",
+    isPrimary: Boolean(api.isPrimary ?? api.IsPrimary),
+  };
+}
 
-// Funciones API
+const mapApiClient = (apiClient: ApiClientResponse): Client => {
+  const name = apiClient.name ?? apiClient.Name ?? "";
+  const email = apiClient.email ?? apiClient.Email ?? "";
+  const phone = apiClient.phone ?? apiClient.Phone ?? "";
+  const rawContacts = apiClient.contacts ?? apiClient.Contacts;
+
+  const contacts: ClientContact[] =
+    Array.isArray(rawContacts) && rawContacts.length > 0
+      ? rawContacts.map(mapApiContact)
+      : name
+        ? [{ name, role: "", email, phone, isPrimary: true }]
+        : [];
+
+  return {
+    ID: apiClient.id ?? apiClient.ID ?? 0,
+    Name: name,
+    Email: email,
+    Phone: phone,
+    PersonType: apiClient.personType ?? apiClient.PersonType,
+    Company: apiClient.company ?? apiClient.Company,
+    Address: apiClient.address ?? apiClient.Address,
+    TaxID: apiClient.taxId ?? apiClient.TaxID,
+    Contacts: contacts,
+    CreatedAt: new Date(apiClient.createdAt || apiClient.created_at || Date.now()),
+  };
+};
+
+function serializeClientPayload(client: Partial<Client>) {
+  const contacts = client.Contacts?.map((contact) => ({
+    name: contact.name.trim(),
+    role: contact.role?.trim() || "",
+    email: contact.email.trim(),
+    phone: contact.phone.trim(),
+    isPrimary: contact.isPrimary,
+  }));
+
+  return {
+    name: client.Name?.trim(),
+    email: client.Email?.trim(),
+    phone: client.Phone?.trim(),
+    personType: client.PersonType,
+    company: client.Company?.trim() ?? "",
+    address: client.Address?.trim() ?? "",
+    taxId: client.TaxID?.trim() ?? "",
+    contacts,
+  };
+}
+
 const fetchClientsApi = async (): Promise<Client[]> => {
-  const response = await fetch(`${API_BASE_URL}/clients`, {
-    headers: getAuthHeader(),
-  });
+  const response = await apiFetch("/clients");
   if (!response.ok) throw new Error("Error al obtener clientes");
   const data: ApiClientResponse[] = await response.json();
-  return data.map(mapApiClient);
+  return Array.isArray(data) ? data.map(mapApiClient) : [];
 };
 
 const addClientApi = async (client: Omit<Client, "ID" | "CreatedAt">) => {
-  const response = await fetch(`${API_BASE_URL}/clients`, {
+  const response = await apiFetch("/clients", {
     method: "POST",
-    headers: getAuthHeader(),
-    body: JSON.stringify(client),
+    body: JSON.stringify(serializeClientPayload(client)),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al crear cliente");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al crear cliente"));
   }
   return response.json();
 };
 
 const updateClientApi = async ({ id, data }: { id: number; data: Partial<Client> }) => {
-  const response = await fetch(`${API_BASE_URL}/clients/${id}`, {
+  const response = await apiFetch(`/clients/${id}`, {
     method: "PUT",
-    headers: getAuthHeader(),
-    body: JSON.stringify(data),
+    body: JSON.stringify(serializeClientPayload(data)),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al actualizar cliente");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al actualizar cliente"));
   }
-  return response.json();
+  if (response.status === 204) return {};
+  return response.json().catch(() => ({}));
 };
 
 const deleteClientApi = async (id: number) => {
-  const response = await fetch(`${API_BASE_URL}/clients/${id}`, {
+  const response = await apiFetch(`/clients/${id}`, {
     method: "DELETE",
-    headers: getAuthHeader(),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al eliminar cliente");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al eliminar cliente"));
   }
-  return response.json();
+  if (response.status === 204) return {};
+  return response.json().catch(() => ({}));
 };
 
 export const useClient = () => {
   const queryClient = useQueryClient();
+  const activeCompanyId = useCompany((state) => state.activeCompanyId);
 
   const query = useQuery({
-    queryKey: ["clients"],
+    queryKey: ["clients", activeCompanyId],
     queryFn: fetchClientsApi,
+    enabled: Boolean(activeCompanyId),
   });
 
   const addMutation = useMutation({
@@ -104,9 +174,6 @@ export const useClient = () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
     },
   });
-
-  // Facade para mantener compatibilidad con los componentes existentes
-  // aunque idealmente deberíamos retornar query y mutations directamente.
 
   const addClient = async (client: Omit<Client, "ID" | "CreatedAt">) => {
     try {
@@ -137,9 +204,15 @@ export const useClient = () => {
 
   return {
     clients: query.data || [],
-    isLoading: query.isLoading || addMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
+    isLoading:
+      query.isLoading ||
+      addMutation.isPending ||
+      updateMutation.isPending ||
+      deleteMutation.isPending,
     error: query.error ? (query.error as Error).message : null,
-    fetchClients: async () => { await query.refetch(); }, // Compatibilidad
+    fetchClients: async () => {
+      await query.refetch();
+    },
     addClient,
     updateClient,
     deleteClient,

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Supplier } from "@/entities/Supplier";
-import { API_BASE_URL, getAuthHeader } from "@/services/apiConfig";
+import { apiFetch, formatApiErrorMessage } from "@/services/apiConfig";
+import { useCompany } from "@/useCases/useCompany";
 
 // Tipos de API
 interface ApiSupplierResponse {
@@ -28,58 +29,55 @@ const mapApiSupplier = (apiSupplier: ApiSupplierResponse): Supplier => ({
 
 // Funciones API
 const fetchSuppliersApi = async (): Promise<Supplier[]> => {
-  const response = await fetch(`${API_BASE_URL}/suppliers`, {
-    headers: getAuthHeader(),
-  });
+  const response = await apiFetch("/suppliers");
   if (!response.ok) throw new Error("Error al obtener proveedores");
   const data: ApiSupplierResponse[] = await response.json();
   return data.map(mapApiSupplier);
 };
 
 const addSupplierApi = async (supplier: Omit<Supplier, "ID" | "CreatedAt">) => {
-  const response = await fetch(`${API_BASE_URL}/suppliers`, {
+  const response = await apiFetch("/suppliers", {
     method: "POST",
-    headers: getAuthHeader(),
     body: JSON.stringify(supplier),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al crear proveedor");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al crear proveedor"));
   }
   return response.json();
 };
 
 const updateSupplierApi = async ({ id, data }: { id: string; data: Partial<Supplier> }) => {
-  const response = await fetch(`${API_BASE_URL}/suppliers/${id}`, {
+  const response = await apiFetch(`/suppliers/${id}`, {
     method: "PUT",
-    headers: getAuthHeader(),
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al actualizar proveedor");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al actualizar proveedor"));
   }
   return response.json();
 };
 
 const deleteSupplierApi = async (id: string) => {
-  const response = await fetch(`${API_BASE_URL}/suppliers/${id}`, {
+  const response = await apiFetch(`/suppliers/${id}`, {
     method: "DELETE",
-    headers: getAuthHeader(),
   });
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Error al eliminar proveedor");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(formatApiErrorMessage(errorData.message, "Error al eliminar proveedor"));
   }
   return response.json();
 };
 
 export const useSupplier = () => {
   const queryClient = useQueryClient();
+  const activeCompanyId = useCompany((state) => state.activeCompanyId);
 
   const query = useQuery({
-    queryKey: ["suppliers"],
+    queryKey: ["suppliers", activeCompanyId],
     queryFn: fetchSuppliersApi,
+    enabled: Boolean(activeCompanyId),
   });
 
   const addMutation = useMutation({

@@ -5,9 +5,13 @@ export interface Product {
   Description: string;
   Price: number;
   Unit: number;
+  PackageUnit?: string;
   Category: string;
   IsService: boolean;
+  TaxRate?: number;
+  TrackInventory?: boolean;
   InitialStock: number;
   MinStock: number;
+  CustomAttributes?: Record<string, string>;
   CreatedAt: Date;
 }

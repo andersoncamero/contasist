@@ -12,6 +12,10 @@ export interface Quotation {
   Total: number;
   Status: 'draft' | 'sent' | 'approved' | 'rejected';
   Note?: string;
+  IntroductionText?: string;
+  ScopeDetails?: string;
+  PaymentTerms?: string;
+  WarrantyInfo?: string;
   ValidUntil: Date;
   CreatedAt: Date;
   UpdatedAt: Date;

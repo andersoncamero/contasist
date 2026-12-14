@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { API_BASE_URL, getAuthHeader } from "@/services/apiConfig";
+import { apiFetch } from "@/services/apiConfig";
 import { BusinessInfo } from "@/entities/BusinessInfo";
 
 interface BusinessState {
@@ -67,9 +67,7 @@ export const useBusiness = create<BusinessState>()(
       fetchBusinessInfo: async () => {
         set({ isLoading: true, error: null });
         try {
-          const response = await fetch(`${API_BASE_URL}/business`, {
-            headers: getAuthHeader(),
-          });
+          const response = await apiFetch("/business");
 
           if (!response.ok) {
             throw new Error("Error al obtener información del negocio");
@@ -85,9 +83,8 @@ export const useBusiness = create<BusinessState>()(
       updateBusinessInfo: async (info) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await fetch(`${API_BASE_URL}/business`, {
+          const response = await apiFetch("/business", {
             method: "PUT",
-            headers: getAuthHeader(),
             body: JSON.stringify({
               name: info.name,
               logo: info.logo,

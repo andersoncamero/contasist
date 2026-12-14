@@ -4,11 +4,7 @@ import {
     ArrowLeft,
     Save,
     Plus,
-    Minus,
-    Calendar,
-    Hash,
-    Tag,
-    Info
+    Minus
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import {
@@ -32,16 +28,17 @@ import { useProduct } from "@/useCases/useProduct";
 import { useInventory } from "@/useCases/useInventory";
 import { MovementType } from "@/entities/InventoryMovement";
 import { formatCurrency } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 export const InventoryMovementNew = () => {
     const { products } = useProduct();
-    const { addMovement, getProductStock } = useInventory();
+    const { addMovement, getProductStock, isLoading } = useInventory();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [formData, setFormData] = useState({
-        productId: "",
+        productId: searchParams.get("productId") || "",
         type: MovementType.ENTRADA,
         quantity: 0,
         unitPrice: 0,
@@ -50,8 +47,8 @@ export const InventoryMovementNew = () => {
         description: ""
     });
 
-    const physicalProducts = products.filter(p => !p.isService);
-    const selectedProduct = physicalProducts.find(p => p.id === formData.productId);
+    const physicalProducts = products.filter((p) => !p.IsService);
+    const selectedProduct = physicalProducts.find((p) => String(p.ID) === formData.productId);
     const currentStock = selectedProduct ? getProductStock(selectedProduct) : 0;
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -74,7 +71,7 @@ export const InventoryMovementNew = () => {
 
         const result = await addMovement({
             productId: formData.productId,
-            productName: selectedProduct?.name || "",
+            productName: selectedProduct?.Name || "",
             type: formData.type,
             quantity: formData.quantity,
             unitPrice: formData.unitPrice,
@@ -87,6 +84,8 @@ export const InventoryMovementNew = () => {
         if (result.success) {
             toast.success("Movimiento registrado correctamente");
             navigate("/inventory");
+        } else {
+            toast.error(result.error || "No se pudo registrar el movimiento");
         }
     };
 
@@ -120,8 +119,10 @@ export const InventoryMovementNew = () => {
                                             <SelectValue placeholder="Seleccione producto..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {physicalProducts.map(p => (
-                                                <SelectItem key={p.id} value={p.id}>{p.code} - {p.name}</SelectItem>
+                                            {physicalProducts.map((p) => (
+                                                <SelectItem key={p.ID} value={String(p.ID)}>
+                                                    {p.Code ? `${p.Code} - ` : ""}{p.Name}
+                                                </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
@@ -158,6 +159,7 @@ export const InventoryMovementNew = () => {
                                         type="number"
                                         min="0"
                                         value={formData.quantity}
+                                        onFocus={(e) => e.target.select()}
                                         onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
                                     />
                                 </div>
@@ -167,6 +169,7 @@ export const InventoryMovementNew = () => {
                                         type="number"
                                         min="0"
                                         value={formData.unitPrice}
+                                        onFocus={(e) => e.target.select()}
                                         onChange={(e) => setFormData({ ...formData, unitPrice: Number(e.target.value) })}
                                     />
                                 </div>
@@ -225,9 +228,9 @@ export const InventoryMovementNew = () => {
                             </CardContent>
                         </Card>
 
-                        <Button type="submit" className="w-full h-12 shadow-lg" size="lg">
+                        <Button type="submit" className="w-full h-12 shadow-lg" size="lg" disabled={isLoading}>
                             <Save className="h-5 w-5 mr-2" />
-                            Guardar Movimiento
+                            {isLoading ? "Guardando..." : "Guardar Movimiento"}
                         </Button>
                     </div>
                 </form>

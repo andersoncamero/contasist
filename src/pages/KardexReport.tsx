@@ -3,9 +3,7 @@ import { MainLayout } from "@/templates/MainLayout";
 import {
     ArrowLeft,
     FileText,
-    Download,
-    Calendar,
-    BadgeInfo
+    Download
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import {
@@ -25,7 +23,7 @@ export const KardexReport = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { products } = useProduct();
-    const product = products.find(p => p.ID === id) || null;
+    const product = products.find((p) => String(p.ID) === String(id)) || null;
     const { kardex } = useKardex(product);
 
     if (!product) {

@@ -6,5 +6,7 @@ export interface QuotationItem {
   Quantity: number;
   UnitPrice: number;
   Discount: number;
+  TaxRate: number;
+  TaxAmount: number;
   Subtotal: number;
 }
